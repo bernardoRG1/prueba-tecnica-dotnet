@@ -22,7 +22,6 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Property
         modelBuilder.Entity<Property>(entity =>
         {
             entity.Property(p => p.Name).HasMaxLength(150).IsRequired();
@@ -32,7 +31,6 @@ public class AppDbContext : DbContext
             entity.Property(p => p.PostalCode).HasMaxLength(10).IsRequired();
         });
 
-        // Unit
         modelBuilder.Entity<Unit>(entity =>
         {
             entity.Property(u => u.UnitNumber).HasMaxLength(20).IsRequired();
@@ -62,7 +60,6 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Tenant
         modelBuilder.Entity<Tenant>(entity =>
         {
             entity.Property(t => t.FirstName).HasMaxLength(100).IsRequired();
@@ -73,7 +70,6 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.Email).IsUnique();
         });
 
-        // Lease
         modelBuilder.Entity<Lease>(entity =>
         {
             entity.Property(l => l.MonthlyRent).HasPrecision(12, 2);
@@ -83,9 +79,7 @@ public class AppDbContext : DbContext
                     "CK_Leases_Dates",
                     "[EndDate] > [StartDate]"));
 
-            // A lease is current by its dates (StartDate <= today and EndDate null or >= today).
-            // Overlapping current leases per unit are rejected in the application layer,
-            // because a date-overlap rule cannot be expressed with a unique index.
+            // Un contrato es vigente por fechas; el traslape se valida en el servicio porque no se puede expresar con un índice.
             entity.HasIndex(l => new { l.UnitId, l.StartDate, l.EndDate });
 
             entity.HasIndex(l => new { l.TenantId, l.StartDate });
@@ -101,7 +95,6 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Technician
         modelBuilder.Entity<Technician>(entity =>
         {
             entity.Property(t => t.FirstName).HasMaxLength(100).IsRequired();
@@ -121,7 +114,6 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.Email).IsUnique();
         });
 
-        // MaintenanceRequest
         modelBuilder.Entity<MaintenanceRequest>(entity =>
         {
             entity.Property(r => r.Title)
@@ -181,7 +173,7 @@ public class AppDbContext : DbContext
                 .HasForeignKey(r => r.TechnicianId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
-        // Visit
+
         modelBuilder.Entity<Visit>(entity =>
         {
             entity.Property(v => v.Description).HasMaxLength(1000).IsRequired();

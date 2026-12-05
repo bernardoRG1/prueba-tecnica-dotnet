@@ -8,15 +8,12 @@ public class Unit
 
     public int Floor { get; set; }
 
-    // Departamento | Local
     public string Type { get; set; } = "Departamento";
 
     public bool IsActive { get; set; } = true;
 
-    // Foreign key
     public int PropertyId { get; set; }
 
-    // Navigation property
     public Property Property { get; set; } = null!;
 
     public ICollection<Lease> Leases { get; set; } = new List<Lease>();

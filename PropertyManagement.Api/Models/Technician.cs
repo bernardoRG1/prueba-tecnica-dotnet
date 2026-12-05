@@ -10,7 +10,6 @@ public class Technician
 
     public string Email { get; set; } = string.Empty;
 
-    // Plomería | Electricidad | General
     public string Specialty { get; set; } = "General";
 
     public bool IsActive { get; set; } = true;

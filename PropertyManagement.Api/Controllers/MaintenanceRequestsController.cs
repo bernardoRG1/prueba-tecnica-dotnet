@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Mvc;
+using PropertyManagement.Api.Contracts;
+using PropertyManagement.Api.Services;
+
+namespace PropertyManagement.Api.Controllers;
+
+[ApiController]
+[Route("api/maintenance-requests")]
+public sealed class MaintenanceRequestsController : ControllerBase
+{
+    private readonly MaintenanceRequestService _service;
+
+    public MaintenanceRequestsController(MaintenanceRequestService service)
+    {
+        _service = service;
+    }
+
+    /// <summary>Crea una solicitud (reglas 1 y 2).</summary>
+    [HttpPost]
+    [ProducesResponseType<MaintenanceRequestResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<MaintenanceRequestResponse>> Create(
+        CreateMaintenanceRequestRequest request,
+        CancellationToken cancellationToken)
+    {
+        var created = await _service.CreateAsync(request, cancellationToken);
+
+        return Created($"/api/maintenance-requests/{created.Id}", created);
+    }
+}

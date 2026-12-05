@@ -1,11 +1,11 @@
-using PropertyManagement.Api.Infrastructure;
-using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Api.Data;
+using PropertyManagement.Api.Infrastructure;
+using PropertyManagement.Api.Services;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register application services.
 builder.Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -15,16 +15,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+builder.Services.AddScoped<MaintenanceRequestService>();
+
 var app = builder.Build();
+
 app.UseExceptionHandler();
-// Apply database migrations and initialize seed data.
+
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DbInitializer.InitializeAsync(context);
 }
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

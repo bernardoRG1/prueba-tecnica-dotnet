@@ -10,10 +10,8 @@ public class MaintenanceRequest
 
     public string Status { get; set; } = "Abierta";
 
-    // Baja | Media | Alta | Urgente
     public string Priority { get; set; } = "Media";
 
-    // Plomería | Electricidad | General
     public string Category { get; set; } = "General";
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -8,10 +8,9 @@ public static class DbInitializer
 {
     public static async Task InitializeAsync(AppDbContext context)
     {
-        // Apply pending migrations before seeding.
         await context.Database.MigrateAsync();
 
-        // Keep the complete seed operation atomic.
+        // Todo el seed en una transacción: si algo falla no quedan datos a medias.
         await using var transaction =
             await context.Database.BeginTransactionAsync();
 
@@ -37,7 +36,6 @@ public static class DbInitializer
                 await SeedReferenceDataAsync(context);
             }
 
-            // Seed requests only when they do not exist.
             if (!await context.MaintenanceRequests.AnyAsync())
             {
                 await SeedMaintenanceRequestsAsync(context);
@@ -54,7 +52,6 @@ public static class DbInitializer
 
     private static async Task SeedReferenceDataAsync(AppDbContext context)
     {
-        // 1. Properties: 3 buildings.
         var properties = new List<Property>
         {
             new()
@@ -86,7 +83,6 @@ public static class DbInitializer
         context.Properties.AddRange(properties);
         await context.SaveChangesAsync();
 
-        // 2. Units: 10 per property (30 total).
         var units = new List<Unit>();
 
         foreach (var property in properties)
@@ -96,7 +92,6 @@ public static class DbInitializer
                 units.Add(new Unit
                 {
                     UnitNumber = $"{i:D3}",
-                    // Two units per floor (floors 1-5); ground floor units are shops.
                     Floor = (i - 1) / 2 + 1,
                     Type = i <= 2 ? "Local" : "Departamento",
                     IsActive = true,
@@ -105,7 +100,6 @@ public static class DbInitializer
             }
         }
 
-        // 3. Tenants: 20 total.
         var tenants = new List<Tenant>();
 
         for (int i = 1; i <= 20; i++)
@@ -119,7 +113,6 @@ public static class DbInitializer
             });
         }
 
-        // 4. Technicians: 5 total, including one inactive.
         var technicians = new List<Technician>
         {
             new()
@@ -170,7 +163,6 @@ public static class DbInitializer
 
         await context.SaveChangesAsync();
 
-        // 5. Leases: 20 current and 4 historical.
         var today = DateTime.UtcNow.Date;
         var leases = new List<Lease>();
 
@@ -188,7 +180,6 @@ public static class DbInitializer
             });
         }
 
-        // Historical contracts ended before the current contracts started.
         for (int i = 0; i < 4; i++)
         {
             leases.Add(new Lease
@@ -210,7 +201,6 @@ public static class DbInitializer
     {
         var today = DateTime.UtcNow.Date;
 
-        // Only use leases that are actually current according to their dates.
         var activeLeases = await context.Leases
             .Where(l =>
                 l.StartDate <= today &&
@@ -263,18 +253,15 @@ public static class DbInitializer
         var sixMonthsAgo = now.Date.AddMonths(-6);
         var daysInRange = (int)(now.Date - sixMonthsAgo).TotalDays;
 
-        // 6. Maintenance requests: 100 total, 20 per status.
         var requests = new List<MaintenanceRequest>();
 
         for (int i = 0; i < 100; i++)
         {
             var status = statuses[i % statuses.Length];
 
-            // Each lease receives requests in all five statuses.
             var lease = activeLeases[
                 (i / statuses.Length) % activeLeases.Count];
 
-            // Distribute creation dates across the last six months.
             var daysAgo = 1 +
                 (i * Math.Max(daysInRange - 1, 0) / 99);
 
@@ -285,8 +272,6 @@ public static class DbInitializer
 
             var category = categories[i % categories.Length];
 
-            // Prefer technicians whose specialty matches the category
-            // (General technicians can attend any category).
             var candidates = activeTechnicians
                 .Where(t =>
                     category == "General" ||
@@ -324,7 +309,6 @@ public static class DbInitializer
         context.MaintenanceRequests.AddRange(requests);
         await context.SaveChangesAsync();
 
-        // 7. Every closed request receives at least one visit.
         var visits = requests
             .Where(r => r.Status == "Cerrada")
             .Select(r => new Visit
