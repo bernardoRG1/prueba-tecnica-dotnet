@@ -112,11 +112,15 @@ namespace PropertyManagement.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TechnicianId");
+                    b.HasIndex("CreatedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CreatedAt"), new[] { "Status", "UnitId", "ClosedAt" });
 
                     b.HasIndex("TenantId");
 
                     b.HasIndex("UnitId");
+
+                    b.HasIndex("TechnicianId", "Status");
 
                     b.ToTable("MaintenanceRequests", t =>
                         {
@@ -320,7 +324,9 @@ namespace PropertyManagement.Api.Migrations
 
                     b.HasIndex("MaintenanceRequestId");
 
-                    b.HasIndex("TechnicianId");
+                    b.HasIndex("TechnicianId", "VisitDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TechnicianId", "VisitDate"), new[] { "Cost" });
 
                     b.ToTable("Visits", t =>
                         {

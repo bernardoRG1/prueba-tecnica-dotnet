@@ -164,6 +164,12 @@ public class AppDbContext : DbContext
                     "([Status] = 'Cerrada' AND [ClosedAt] IS NOT NULL) OR ([Status] <> 'Cerrada' AND [ClosedAt] IS NULL)");
             });
 
+            // Para el listado y el resumen por edificio, que filtran por fecha de creación.
+            entity.HasIndex(r => r.CreatedAt)
+                .IncludeProperties(r => new { r.Status, r.UnitId, r.ClosedAt });
+
+            entity.HasIndex(r => new { r.TechnicianId, r.Status });
+
             entity.HasOne(r => r.Unit)
                 .WithMany(u => u.MaintenanceRequests)
                 .HasForeignKey(r => r.UnitId)
@@ -189,6 +195,9 @@ public class AppDbContext : DbContext
                 table.HasCheckConstraint(
                     "CK_Visits_Cost",
                     "[Cost] >= 0"));
+
+            entity.HasIndex(v => new { v.TechnicianId, v.VisitDate })
+                .IncludeProperties(v => v.Cost);
 
             entity.HasOne(v => v.MaintenanceRequest)
                 .WithMany(r => r.Visits)
