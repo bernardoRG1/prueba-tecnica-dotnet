@@ -18,6 +18,13 @@ public class AppDbContext : DbContext
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
     public DbSet<Visit> Visits => Set<Visit>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Todas las fechas se guardan en UTC; al leerlas se marcan como UTC para que el JSON lleve la Z.
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<UtcNullableDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -156,7 +163,6 @@ public class AppDbContext : DbContext
                     "CK_MaintenanceRequests_ClosedAt",
                     "([Status] = 'Cerrada' AND [ClosedAt] IS NOT NULL) OR ([Status] <> 'Cerrada' AND [ClosedAt] IS NULL)");
             });
-
 
             entity.HasOne(r => r.Unit)
                 .WithMany(u => u.MaintenanceRequests)
