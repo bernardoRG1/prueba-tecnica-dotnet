@@ -1,4 +1,3 @@
-
 name: prueba-tecnica-dotnet
 
 services:
@@ -8,7 +7,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: "${DB_PASSWORD:?Required}"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD:-Dev_Passw0rd_2026}"
     ports:
       - "${DB_PORT:-1433}:1433"
     volumes:
@@ -20,24 +19,19 @@ services:
       retries: 12
       start_period: 30s
 
-  dev:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
-    working_dir: /workspace
-    command: sleep infinity
+  api:
+    build:
+      context: ./PropertyManagement.Api
+      dockerfile: Dockerfile
     environment:
-      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      DOTNET_NOLOGO: "1"
-      DOTNET_USE_POLLING_FILE_WATCHER: "true"
-      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PropertyManagementDb;User Id=sa;Password=${DB_PASSWORD:?Required};Encrypt=True;TrustServerCertificate=True"
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PropertyManagementDb;User Id=sa;Password=${DB_PASSWORD:-Dev_Passw0rd_2026};Encrypt=True;TrustServerCertificate=True"
     ports:
       - "${APP_PORT:-8080}:8080"
-    volumes:
-      - .:/workspace
-      - nuget-cache:/root/.nuget/packages
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   db-data:
-  nuget-cache:
