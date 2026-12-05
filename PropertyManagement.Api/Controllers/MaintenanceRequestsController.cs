@@ -29,4 +29,20 @@ public sealed class MaintenanceRequestsController : ControllerBase
 
         return Created($"/api/maintenance-requests/{created.Id}", created);
     }
+
+    /// <summary>Registra una visita (regla 6).</summary>
+    [HttpPost("{id:int}/visits")]
+    [ProducesResponseType<VisitResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<VisitResponse>> AddVisit(
+        int id,
+        CreateVisitRequest request,
+        CancellationToken cancellationToken)
+    {
+        var visit = await _service.AddVisitAsync(id, request, cancellationToken);
+
+        return Created($"/api/maintenance-requests/{id}/visits/{visit.Id}", visit);
+    }
 }

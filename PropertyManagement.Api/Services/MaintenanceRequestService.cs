@@ -85,6 +85,62 @@ public sealed class MaintenanceRequestService
         return ToResponse(entity);
     }
 
+    public async Task<VisitResponse> AddVisitAsync(
+        int requestId,
+        CreateVisitRequest request,
+        CancellationToken cancellationToken)
+    {
+        var maintenanceRequest = await _context.MaintenanceRequests
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken)
+            ?? throw new NotFoundException($"La solicitud {requestId} no existe.");
+
+        var technician = await _context.Technicians
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == request.TechnicianId, cancellationToken)
+            ?? throw new NotFoundException($"El técnico {request.TechnicianId} no existe.");
+
+        if (maintenanceRequest.Status is not ("Asignada" or "EnProgreso"))
+        {
+            throw new BusinessRuleException(
+                $"Solo se registran visitas en solicitudes Asignada o EnProgreso; la solicitud {requestId} está {maintenanceRequest.Status}.");
+        }
+
+        if (!technician.IsActive)
+        {
+            throw new BusinessRuleException($"El técnico {technician.Id} no está activo.");
+        }
+
+        var now = DateTime.UtcNow;
+        var visitDate = request.VisitDate?.ToUniversalTime() ?? now;
+
+        if (visitDate < maintenanceRequest.CreatedAt || visitDate > now)
+        {
+            throw new BusinessRuleException(
+                "La fecha de la visita debe estar entre la creación de la solicitud y hoy.");
+        }
+
+        var visit = new Visit
+        {
+            MaintenanceRequestId = requestId,
+            TechnicianId = technician.Id,
+            VisitDate = visitDate,
+            Description = request.Notes.Trim(),
+            Cost = request.Cost!.Value
+        };
+
+        _context.Visits.Add(visit);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new VisitResponse(
+            visit.Id,
+            visit.MaintenanceRequestId,
+            visit.TechnicianId,
+            visit.VisitDate,
+            visit.Description,
+            visit.Cost);
+    }
+
     private static MaintenanceRequestResponse ToResponse(MaintenanceRequest r) =>
         new(
             r.Id,
