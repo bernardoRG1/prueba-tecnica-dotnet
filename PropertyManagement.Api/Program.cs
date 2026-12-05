@@ -1,4 +1,5 @@
-
+using PropertyManagement.Api.Infrastructure;
+using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Api.Data;
 
@@ -12,9 +13,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddOpenApi();
-
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 var app = builder.Build();
-
+app.UseExceptionHandler();
 // Apply database migrations and initialize seed data.
 using (var scope = app.Services.CreateScope())
 {
@@ -26,6 +28,7 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.MapControllers();
