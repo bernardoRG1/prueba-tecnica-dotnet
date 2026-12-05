@@ -1,6 +1,66 @@
-@PropertyManagement.Api_HostAddress = http://localhost:5283
+@host = http://localhost:8080
+# Cambiar por el id que devuelve "Crear solicitud".
+@requestId = 1
 
-GET {{PropertyManagement.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Crear solicitud (reglas 1 y 2)
+POST {{host}}/api/maintenance-requests
+Content-Type: application/json
 
-###
+{
+  "unitId": 1,
+  "tenantId": 1,
+  "title": "Fuga en cocina",
+  "description": "Gotea la tubería del fregadero",
+  "category": "Plomería",
+  "priority": "Alta"
+}
+
+### Asignar técnico (reglas 3 y 4)
+PATCH {{host}}/api/maintenance-requests/{{requestId}}/status
+Content-Type: application/json
+
+{
+  "status": "Asignada",
+  "technicianId": 1
+}
+
+### Pasar a EnProgreso
+PATCH {{host}}/api/maintenance-requests/{{requestId}}/status
+Content-Type: application/json
+
+{
+  "status": "EnProgreso"
+}
+
+### Registrar visita (regla 6)
+POST {{host}}/api/maintenance-requests/{{requestId}}/visits
+Content-Type: application/json
+
+{
+  "technicianId": 1,
+  "notes": "Se cambió el empaque",
+  "cost": 350.50
+}
+
+### Cerrar (regla 5)
+PATCH {{host}}/api/maintenance-requests/{{requestId}}/status
+Content-Type: application/json
+
+{
+  "status": "Cerrada"
+}
+
+### Unidades del edificio con su inquilino vigente
+GET {{host}}/api/properties/1/units
+
+### Listado paginado con filtros
+GET {{host}}/api/maintenance-requests?status=Cerrada&propertyId=1&from=2026-06-01&to=2026-12-31&page=1&pageSize=10
+
+### Historial del inquilino
+GET {{host}}/api/tenants/1/history
+
+### Resumen por edificio (procedimiento almacenado)
+GET {{host}}/api/reports/properties-summary?from=2026-06-01&to=2026-12-31
+
+### Carga de técnicos
+GET {{host}}/api/reports/technicians-workload
