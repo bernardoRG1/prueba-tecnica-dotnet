@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PropertyManagement.Api.Contracts;
+using PropertyManagement.Api.Contracts.Queries;
 using PropertyManagement.Api.Services;
 
 namespace PropertyManagement.Api.Controllers;
@@ -13,6 +14,17 @@ public sealed class MaintenanceRequestsController : ControllerBase
     public MaintenanceRequestsController(MaintenanceRequestService service)
     {
         _service = service;
+    }
+
+    /// <summary>Listado paginado con filtros opcionales.</summary>
+    [HttpGet]
+    [ProducesResponseType<PagedResponse<MaintenanceRequestListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResponse<MaintenanceRequestListItem>>> Search(
+        [FromQuery] MaintenanceRequestFilter filter,
+        CancellationToken cancellationToken)
+    {
+        return await _service.SearchAsync(filter, cancellationToken);
     }
 
     /// <summary>Crea una solicitud (reglas 1 y 2).</summary>

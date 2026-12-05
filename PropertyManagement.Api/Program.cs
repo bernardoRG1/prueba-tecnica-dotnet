@@ -17,6 +17,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 builder.Services.AddScoped<MaintenanceRequestService>();
+builder.Services.AddScoped<PropertyService>();
+builder.Services.AddScoped<TenantService>();
 
 var app = builder.Build();
 

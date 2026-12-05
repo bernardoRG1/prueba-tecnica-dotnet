@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Api.Contracts;
+using PropertyManagement.Api.Contracts.Queries;
 using PropertyManagement.Api.Data;
 using PropertyManagement.Api.Domain;
 using PropertyManagement.Api.Exceptions;
@@ -14,6 +15,74 @@ public sealed class MaintenanceRequestService
     public MaintenanceRequestService(AppDbContext context)
     {
         _context = context;
+    }
+
+    public async Task<PagedResponse<MaintenanceRequestListItem>> SearchAsync(
+        MaintenanceRequestFilter filter,
+        CancellationToken cancellationToken)
+    {
+        var query = _context.MaintenanceRequests.AsNoTracking();
+
+        if (filter.Status is not null)
+        {
+            query = query.Where(r => r.Status == filter.Status);
+        }
+
+        if (filter.Priority is not null)
+        {
+            query = query.Where(r => r.Priority == filter.Priority);
+        }
+
+        if (filter.PropertyId is not null)
+        {
+            query = query.Where(r => r.Unit.PropertyId == filter.PropertyId);
+        }
+
+        // Las fechas se toman como días completos: To incluye todo ese día.
+        if (filter.From is not null)
+        {
+            var from = filter.From.Value.Date;
+            query = query.Where(r => r.CreatedAt >= from);
+        }
+
+        if (filter.To is not null)
+        {
+            var toExclusive = filter.To.Value.Date.AddDays(1);
+            query = query.Where(r => r.CreatedAt < toExclusive);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(r => new MaintenanceRequestListItem(
+                r.Id,
+                r.Title,
+                r.Category,
+                r.Priority,
+                r.Status,
+                r.CreatedAt,
+                r.ClosedAt,
+                r.Unit.PropertyId,
+                r.Unit.Property.Name,
+                r.Unit.UnitNumber,
+                r.TenantId,
+                r.Tenant.FirstName + " " + r.Tenant.LastName,
+                r.TechnicianId,
+                r.Technician == null ? null : r.Technician.FirstName + " " + r.Technician.LastName))
+            .ToListAsync(cancellationToken);
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize);
+
+        return new PagedResponse<MaintenanceRequestListItem>(
+            items,
+            filter.Page,
+            filter.PageSize,
+            totalCount,
+            totalPages);
     }
 
     public async Task<MaintenanceRequestResponse> CreateAsync(
