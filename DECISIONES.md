@@ -77,12 +77,18 @@ Todas las fechas se guardan en UTC. Un `ValueConverter` global marca las fechas 
 - La API aplica las migraciones y el seed al arrancar. Para una prueba es lo más simple. En producción las migraciones irían en un paso del pipeline de despliegue (un *migration bundle* o un script idempotente), no en el arranque de la app.
 - La contraseña se lee de `.env`, con un valor por defecto para desarrollo, y `.env` no se versiona.
 
+## Pruebas y CI
+
+- **Unitarias** para lo que es lógica pura: la tabla de transiciones de `RequestStatus` (todas las permitidas y las no permitidas) y las validaciones de los contratos de entrada.
+- **Integración** con `WebApplicationFactory` y **Testcontainers** con SQL Server real, no con el proveedor InMemory ni SQLite:
+  - El procedimiento almacenado, los `CHECK`, `ExecuteUpdateAsync` y las migraciones solo se prueban de verdad contra SQL Server.
+  - La API arranca igual que en compose: aplica migraciones y seed. Las pruebas usan los datos del seed y cada prueba que escribe crea su propia solicitud, para no depender del orden de ejecución.
+- **GitHub Actions:** restaura, compila en Release, corre todas las pruebas (los runners ya traen Docker) y construye la imagen de la API para detectar si el `Dockerfile` se rompe.
+
 ## Qué haría distinto con más tiempo
 
-- **Pruebas automatizadas:**
-  - Unitarias de `RequestStatus.CanTransition` y de las reglas del servicio.
-  - De integración con `WebApplicationFactory` + Testcontainers (SQL Server real) para los endpoints y el SP.
-- **CI** con GitHub Actions: compilar, correr pruebas y validar que no haya cambios de modelo sin migración.
+- **Más pruebas:** unitarias de las reglas del servicio aisladas de la base, y una prueba de concurrencia que lance dos cambios de estado simultáneos y verifique que uno responde `409`.
+- **CI:** validar que no haya cambios de modelo sin migración (`dotnet ef migrations has-pending-model-changes`).
 - **Otros endpoints:** CRUD de edificios, unidades, inquilinos, contratos y técnicos, validando el traslape de contratos al crearlos (regla 1 del lado de la escritura).
 - **Autenticación y autorización:** el inquilino solo ve y crea sus solicitudes, el técnico solo las suyas.
 - **Logging estructurado** (Serilog) con correlación por request, y health checks.

@@ -141,6 +141,21 @@ curl http://localhost:8080/api/reports/technicians-workload
 
 En PowerShell usa `curl.exe` en lugar de `curl`, o usa Scalar.
 
+## Pruebas automatizadas
+
+Requieren el SDK de .NET 10 y Docker corriendo; las de integración levantan su propio SQL Server con Testcontainers, así que no usan ni tocan la base de `docker compose`.
+
+```bash
+dotnet test PropertyManagement.sln
+```
+
+| Tipo | Qué cubren |
+| --- | --- |
+| Unitarias (`Unit/`) | Todas las transiciones de estado permitidas y no permitidas (regla 3); validaciones de entrada: técnico obligatorio al asignar, costo obligatorio y no negativo (regla 6). |
+| Integración (`Integration/`) | La API completa contra SQL Server real, con migraciones y seed: creación de solicitudes (reglas 1 y 2, 404, 400), ciclo completo hasta `Cerrada`, cerrar sin visitas, técnico inactivo, transición inválida, y las 5 consultas, incluido el procedimiento almacenado. |
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) compila la solución, corre todas las pruebas y construye la imagen de Docker de la API en cada push a `main` y en cada pull request.
+
 ## Supuestos
 
 Donde el enunciado no lo define, tomé estos supuestos:
@@ -170,4 +185,8 @@ PropertyManagement.Api/
   Migrations/      Migraciones de EF Core (incluye el procedimiento almacenado)
   Exceptions/      Excepciones de negocio
   Infrastructure/  Manejador global de errores
+PropertyManagement.Api.Tests/
+  Unit/            Reglas de dominio y validaciones
+  Integration/     Endpoints contra SQL Server en Testcontainers
+.github/workflows/ CI
 ```
