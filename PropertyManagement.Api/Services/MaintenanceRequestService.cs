@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Api.Contracts;
 using PropertyManagement.Api.Data;
+using PropertyManagement.Api.Domain;
 using PropertyManagement.Api.Exceptions;
 using PropertyManagement.Api.Models;
 
@@ -75,7 +76,7 @@ public sealed class MaintenanceRequestService
             Description = request.Description.Trim(),
             Category = request.Category,
             Priority = request.Priority,
-            Status = "Abierta",
+            Status = RequestStatus.Abierta,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -100,7 +101,7 @@ public sealed class MaintenanceRequestService
             .FirstOrDefaultAsync(t => t.Id == request.TechnicianId, cancellationToken)
             ?? throw new NotFoundException($"El técnico {request.TechnicianId} no existe.");
 
-        if (maintenanceRequest.Status is not ("Asignada" or "EnProgreso"))
+        if (maintenanceRequest.Status is not (RequestStatus.Asignada or RequestStatus.EnProgreso))
         {
             throw new BusinessRuleException(
                 $"Solo se registran visitas en solicitudes Asignada o EnProgreso; la solicitud {requestId} está {maintenanceRequest.Status}.");
@@ -139,6 +140,76 @@ public sealed class MaintenanceRequestService
             visit.VisitDate,
             visit.Description,
             visit.Cost);
+    }
+
+    public async Task<MaintenanceRequestResponse> ChangeStatusAsync(
+        int requestId,
+        UpdateStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var entity = await _context.MaintenanceRequests
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken)
+            ?? throw new NotFoundException($"La solicitud {requestId} no existe.");
+
+        var currentStatus = entity.Status;
+        var newStatus = request.Status;
+
+        if (!RequestStatus.CanTransition(currentStatus, newStatus))
+        {
+            throw new BusinessRuleException(
+                $"No se puede pasar la solicitud {requestId} de {currentStatus} a {newStatus}.");
+        }
+
+        if (newStatus == RequestStatus.Asignada)
+        {
+            var technician = await _context.Technicians
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == request.TechnicianId, cancellationToken)
+                ?? throw new NotFoundException($"El técnico {request.TechnicianId} no existe.");
+
+            // Regla 4.
+            if (!technician.IsActive)
+            {
+                throw new BusinessRuleException($"El técnico {technician.Id} no está activo.");
+            }
+
+            entity.TechnicianId = technician.Id;
+        }
+
+        if (newStatus == RequestStatus.Cerrada)
+        {
+            // Regla 5.
+            var hasVisits = await _context.Visits
+                .AnyAsync(v => v.MaintenanceRequestId == requestId, cancellationToken);
+
+            if (!hasVisits)
+            {
+                throw new BusinessRuleException(
+                    $"La solicitud {requestId} no se puede cerrar porque no tiene visitas.");
+            }
+
+            entity.ClosedAt = DateTime.UtcNow;
+        }
+
+        entity.Status = newStatus;
+
+        // Solo actualiza si nadie cambió el estado mientras tanto.
+        var updated = await _context.MaintenanceRequests
+            .Where(r => r.Id == requestId && r.Status == currentStatus)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, entity.Status)
+                .SetProperty(r => r.TechnicianId, entity.TechnicianId)
+                .SetProperty(r => r.ClosedAt, entity.ClosedAt),
+                cancellationToken);
+
+        if (updated == 0)
+        {
+            throw new BusinessRuleException(
+                $"La solicitud {requestId} cambió de estado mientras se procesaba; intente de nuevo.");
+        }
+
+        return ToResponse(entity);
     }
 
     private static MaintenanceRequestResponse ToResponse(MaintenanceRequest r) =>

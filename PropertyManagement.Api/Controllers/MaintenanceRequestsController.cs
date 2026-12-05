@@ -45,4 +45,18 @@ public sealed class MaintenanceRequestsController : ControllerBase
 
         return Created($"/api/maintenance-requests/{id}/visits/{visit.Id}", visit);
     }
+
+    /// <summary>Cambia el estado (reglas 3, 4 y 5).</summary>
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType<MaintenanceRequestResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<MaintenanceRequestResponse>> ChangeStatus(
+        int id,
+        UpdateStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        return await _service.ChangeStatusAsync(id, request, cancellationToken);
+    }
 }
