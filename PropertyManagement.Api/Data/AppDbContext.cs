@@ -37,6 +37,22 @@ public class AppDbContext : DbContext
         {
             entity.Property(u => u.UnitNumber).HasMaxLength(20).IsRequired();
 
+            entity.Property(u => u.Type)
+                .HasMaxLength(20)
+                .HasDefaultValue("Departamento")
+                .IsRequired();
+
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Units_Type",
+                    "[Type] IN (N'Departamento', N'Local')");
+
+                table.HasCheckConstraint(
+                    "CK_Units_Floor",
+                    "[Floor] >= 0");
+            });
+
             entity.HasIndex(u => new { u.PropertyId, u.UnitNumber })
                 .IsUnique();
 
@@ -67,9 +83,12 @@ public class AppDbContext : DbContext
                     "CK_Leases_Dates",
                     "[EndDate] > [StartDate]"));
 
-            entity.HasIndex(l => l.UnitId)
-                .IsUnique()
-                .HasFilter("[IsActive] = 1");
+            // A lease is current by its dates (StartDate <= today and EndDate null or >= today).
+            // Overlapping current leases per unit are rejected in the application layer,
+            // because a date-overlap rule cannot be expressed with a unique index.
+            entity.HasIndex(l => new { l.UnitId, l.StartDate, l.EndDate });
+
+            entity.HasIndex(l => new { l.TenantId, l.StartDate });
 
             entity.HasOne(l => l.Unit)
                 .WithMany(u => u.Leases)
@@ -88,6 +107,16 @@ public class AppDbContext : DbContext
             entity.Property(t => t.FirstName).HasMaxLength(100).IsRequired();
             entity.Property(t => t.LastName).HasMaxLength(100).IsRequired();
             entity.Property(t => t.Email).HasMaxLength(150).IsRequired();
+
+            entity.Property(t => t.Specialty)
+                .HasMaxLength(20)
+                .HasDefaultValue("General")
+                .IsRequired();
+
+            entity.ToTable(table =>
+                table.HasCheckConstraint(
+                    "CK_Technicians_Specialty",
+                    "[Specialty] IN (N'Plomería', N'Electricidad', N'General')"));
 
             entity.HasIndex(t => t.Email).IsUnique();
         });
@@ -111,6 +140,12 @@ public class AppDbContext : DbContext
                 .HasMaxLength(20)
                 .HasDefaultValue("Media")
                 .IsRequired();
+
+            entity.Property(r => r.Category)
+                .HasMaxLength(20)
+                .HasDefaultValue("General")
+                .IsRequired();
+
             entity.ToTable(table =>
             {
                 table.HasCheckConstraint(
@@ -119,7 +154,11 @@ public class AppDbContext : DbContext
 
                 table.HasCheckConstraint(
                     "CK_MaintenanceRequests_Priority",
-                    "[Priority] IN ('Baja', 'Media', 'Alta')");
+                    "[Priority] IN ('Baja', 'Media', 'Alta', 'Urgente')");
+
+                table.HasCheckConstraint(
+                    "CK_MaintenanceRequests_Category",
+                    "[Category] IN (N'Plomería', N'Electricidad', N'General')");
 
                 table.HasCheckConstraint(
                     "CK_MaintenanceRequests_ClosedAt",

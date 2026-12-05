@@ -96,6 +96,9 @@ public static class DbInitializer
                 units.Add(new Unit
                 {
                     UnitNumber = $"{i:D3}",
+                    // Two units per floor (floors 1-5); ground floor units are shops.
+                    Floor = (i - 1) / 2 + 1,
+                    Type = i <= 2 ? "Local" : "Departamento",
                     IsActive = true,
                     PropertyId = property.Id
                 });
@@ -124,6 +127,7 @@ public static class DbInitializer
                 FirstName = "Carlos",
                 LastName = "Ramirez",
                 Email = "carlos@demo.com",
+                Specialty = "Plomería",
                 IsActive = true
             },
             new()
@@ -131,6 +135,7 @@ public static class DbInitializer
                 FirstName = "Miguel",
                 LastName = "Torres",
                 Email = "miguel@demo.com",
+                Specialty = "Electricidad",
                 IsActive = true
             },
             new()
@@ -138,6 +143,7 @@ public static class DbInitializer
                 FirstName = "Jose",
                 LastName = "Hernandez",
                 Email = "jose@demo.com",
+                Specialty = "General",
                 IsActive = true
             },
             new()
@@ -145,6 +151,7 @@ public static class DbInitializer
                 FirstName = "Luis",
                 LastName = "Gonzalez",
                 Email = "luis@demo.com",
+                Specialty = "Plomería",
                 IsActive = true
             },
             new()
@@ -152,6 +159,7 @@ public static class DbInitializer
                 FirstName = "Pedro",
                 LastName = "Martinez",
                 Email = "pedro@demo.com",
+                Specialty = "Electricidad",
                 IsActive = false
             }
         };
@@ -175,7 +183,6 @@ public static class DbInitializer
                     ? (DateTime?)null
                     : today.AddMonths(12),
                 MonthlyRent = 8500m + (i * 250m),
-                IsActive = true,
                 UnitId = units[i].Id,
                 TenantId = tenants[i].Id
             });
@@ -189,7 +196,6 @@ public static class DbInitializer
                 StartDate = today.AddMonths(-30),
                 EndDate = today.AddMonths(-13),
                 MonthlyRent = 7500m + (i * 250m),
-                IsActive = false,
                 UnitId = units[i].Id,
                 TenantId = tenants[i].Id
             });
@@ -242,7 +248,15 @@ public static class DbInitializer
         {
             "Baja",
             "Media",
-            "Alta"
+            "Alta",
+            "Urgente"
+        };
+
+        var categories = new[]
+        {
+            "Plomería",
+            "Electricidad",
+            "General"
         };
 
         var now = DateTime.UtcNow;
@@ -269,8 +283,24 @@ public static class DbInitializer
             var requiresTechnician =
                 status is "Asignada" or "EnProgreso" or "Cerrada";
 
+            var category = categories[i % categories.Length];
+
+            // Prefer technicians whose specialty matches the category
+            // (General technicians can attend any category).
+            var candidates = activeTechnicians
+                .Where(t =>
+                    category == "General" ||
+                    t.Specialty == category ||
+                    t.Specialty == "General")
+                .ToList();
+
+            if (candidates.Count == 0)
+            {
+                candidates = activeTechnicians;
+            }
+
             var technician = requiresTechnician
-                ? activeTechnicians[i % activeTechnicians.Count]
+                ? candidates[i % candidates.Count]
                 : null;
 
             requests.Add(new MaintenanceRequest
@@ -280,6 +310,7 @@ public static class DbInitializer
                     $"Descripcion de prueba para la solicitud {i + 1}.",
                 Status = status,
                 Priority = priorities[i % priorities.Length],
+                Category = category,
                 CreatedAt = createdAt,
                 ClosedAt = status == "Cerrada"
                     ? createdAt.AddHours(4)

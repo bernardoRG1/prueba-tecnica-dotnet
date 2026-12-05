@@ -6,6 +6,11 @@ public class Unit
 
     public string UnitNumber { get; set; } = string.Empty;
 
+    public int Floor { get; set; }
+
+    // Departamento | Local
+    public string Type { get; set; } = "Departamento";
+
     public bool IsActive { get; set; } = true;
 
     // Foreign key

@@ -10,8 +10,6 @@ public class Lease
     
     public decimal MonthlyRent { get; set; }
 
-    public bool IsActive { get; set; } = true;
-
     public int UnitId { get; set; }
 
     public Unit Unit { get; set; } = null!;

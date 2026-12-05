@@ -33,9 +33,6 @@ namespace PropertyManagement.Api.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
                     b.Property<decimal>("MonthlyRent")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -51,11 +48,9 @@ namespace PropertyManagement.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "StartDate");
 
-                    b.HasIndex("UnitId")
-                        .IsUnique()
-                        .HasFilter("[IsActive] = 1");
+                    b.HasIndex("UnitId", "StartDate", "EndDate");
 
                     b.ToTable("Leases", t =>
                         {
@@ -70,6 +65,13 @@ namespace PropertyManagement.Api.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("General");
 
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("datetime2");
@@ -118,9 +120,11 @@ namespace PropertyManagement.Api.Migrations
 
                     b.ToTable("MaintenanceRequests", t =>
                         {
+                            t.HasCheckConstraint("CK_MaintenanceRequests_Category", "[Category] IN (N'Plomería', N'Electricidad', N'General')");
+
                             t.HasCheckConstraint("CK_MaintenanceRequests_ClosedAt", "([Status] = 'Cerrada' AND [ClosedAt] IS NOT NULL) OR ([Status] <> 'Cerrada' AND [ClosedAt] IS NULL)");
 
-                            t.HasCheckConstraint("CK_MaintenanceRequests_Priority", "[Priority] IN ('Baja', 'Media', 'Alta')");
+                            t.HasCheckConstraint("CK_MaintenanceRequests_Priority", "[Priority] IN ('Baja', 'Media', 'Alta', 'Urgente')");
 
                             t.HasCheckConstraint("CK_MaintenanceRequests_Status", "[Status] IN ('Abierta', 'Asignada', 'EnProgreso', 'Cerrada', 'Cancelada')");
                         });
@@ -190,12 +194,22 @@ namespace PropertyManagement.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("General");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Technicians");
+                    b.ToTable("Technicians", t =>
+                        {
+                            t.HasCheckConstraint("CK_Technicians_Specialty", "[Specialty] IN (N'Plomería', N'Electricidad', N'General')");
+                        });
                 });
 
             modelBuilder.Entity("PropertyManagement.Api.Models.Tenant", b =>
@@ -242,11 +256,21 @@ namespace PropertyManagement.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Floor")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<int>("PropertyId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Departamento");
 
                     b.Property<string>("UnitNumber")
                         .IsRequired()
@@ -258,7 +282,12 @@ namespace PropertyManagement.Api.Migrations
                     b.HasIndex("PropertyId", "UnitNumber")
                         .IsUnique();
 
-                    b.ToTable("Units");
+                    b.ToTable("Units", t =>
+                        {
+                            t.HasCheckConstraint("CK_Units_Floor", "[Floor] >= 0");
+
+                            t.HasCheckConstraint("CK_Units_Type", "[Type] IN (N'Departamento', N'Local')");
+                        });
                 });
 
             modelBuilder.Entity("PropertyManagement.Api.Models.Visit", b =>
