@@ -40,3 +40,6 @@ if (app.Environment.IsDevelopment())
 app.MapControllers();
 
 app.Run();
+
+// Para las pruebas de integración (WebApplicationFactory).
+public partial class Program;
